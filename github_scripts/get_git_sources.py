@@ -235,13 +235,17 @@ def handle_merge_conflicts(source: str, ref: str, loc: Path, dependency: str) ->
 
     # For suites, merge conflicts in these files/directories are unimportant so accept
     # the current changes
-    for filepath in ("dependencies.yaml", "rose-stem"):
+    need_commit=False
+    for filepath in ("dependencies.yaml", "rose-stem", "CONTRIBUTORS.md",
+            "applications/lfric_atm/example/configuration.nml",
+            "science/gungho/rose-meta/lfric-gungho/versions.py"):
         full_path = loc / filepath
         if not full_path.exists():
             continue
+        need_commit=True
         logger.warning(f"Ignoring merge conflicts in {filepath}")
         run_command(f"git -C {loc} checkout --ours -- {filepath}")
-        run_command(f"git -C {loc} add {filepath}")
+        run_command(f"git -C {loc} add -f {filepath}")
 
     # Check if there are any remaining merge conflicts
     unmerged = get_unmerged(loc)
@@ -253,6 +257,7 @@ def handle_merge_conflicts(source: str, ref: str, loc: Path, dependency: str) ->
             f"with conflicting files:{files}"
             "\n\nThese will need changing in the source branches to be useable together"
         )
+    if need_commit: run_command(f"git -C {loc} commit -m 'fix conflict'")
 
 
 def get_unmerged(loc: Path) -> list[str]:
